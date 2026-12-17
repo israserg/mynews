@@ -30,7 +30,7 @@
 <body>
   <header>
     <h1>AI TL/DR What’s new</h1>
-    <div class="meta"><small id="count"></small></div>
+    <div class="meta"><small id="count"></small><small id="sponsored-count"></small></div>
   </header>
   <main id="news">Loading...</main>
   <footer><small id="footer-version">mynews v{{VERSION}}</small></footer>
@@ -92,6 +92,8 @@
         table.append(thead, tbody);
         box.appendChild(table);
         document.getElementById("count").textContent = items.length + (items.length === 1 ? " item" : " items");
+        const sponsored = items.filter(it => it.together_with && it.together_with.link).length;
+        document.getElementById("sponsored-count").textContent = sponsored + " sponsored";
       } catch (e) {
         box.textContent = "Could not load news: " + e.message;
       }
