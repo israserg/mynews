@@ -8,17 +8,17 @@ Tiny local web app that shows a brief of the latest TLDR AI newsletters. Trainin
 ## Run
 ```
 python -m venv .venv
-.venv\Scripts\pip install -r requirements.txt -r requirements-dev.txt
-powershell scripts\run-dev.ps1        # http://127.0.0.1:8000
+.venv/bin/pip install -r requirements.txt -r requirements-dev.txt
+scripts/run-dev.sh        # http://127.0.0.1:8000
 ```
 
 ## Test (against a running app)
 ```
-set BASE_URL=http://127.0.0.1:8000
-.venv\Scripts\python -m pytest
+export BASE_URL=http://127.0.0.1:8000
+.venv/bin/python -m pytest
 ```
 
 ## Package for deployment
 ```
-.venv\Scripts\python scripts\package.py   # -> dist\mynews-<version>.zip
+.venv/bin/python scripts/package.py   # -> dist/mynews-<version>.zip
 ```

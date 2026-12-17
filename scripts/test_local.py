@@ -46,8 +46,11 @@ def main() -> int:
         env = {**os.environ, "BASE_URL": base}
         return subprocess.run([sys.executable, "-m", "pytest", "-q", *sys.argv[1:]], cwd=ROOT, env=env).returncode
     finally:
-        # taskkill /T also removes the child of the venv launcher process
-        subprocess.run(["taskkill", "/PID", str(server.pid), "/T", "/F"], capture_output=True)
+        server.terminate()
+        try:
+            server.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            server.kill()
 
 
 if __name__ == "__main__":
