@@ -23,6 +23,17 @@ jobs:
           cache: pip
           cache-dependency-path: requirements*.txt
       - run: pip install -r requirements.txt -r requirements-dev.txt
-      - run: python scripts/test_local.py
+      - name: Run tests
+        run: python scripts/test_local.py --junitxml="$RUNNER_TEMP/test-report.xml"
         env:
           MYNEWS_OFFLINE: "1"   # sample data in ci/sample instead of the live site
+      - name: Test summary
+        if: ${{ !cancelled() }}   # also after failing tests
+        run: python .github/test_summary.py "$RUNNER_TEMP/test-report.xml" >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload test report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-report
+          path: ${{ runner.temp }}/test-report.xml
+          if-no-files-found: warn
