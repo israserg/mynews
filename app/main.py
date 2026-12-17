@@ -1,7 +1,8 @@
+import html
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse
+from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 
 from app import feed
@@ -22,7 +23,9 @@ def read_version() -> str:
 
 @app.get("/")
 def index():
-    return FileResponse(APP_DIR / "static" / "index.html")
+    page = (APP_DIR / "static" / "index.html").read_text(encoding="utf-8")
+    page = page.replace("{{VERSION}}", html.escape(read_version()))
+    return HTMLResponse(page)
 
 
 @app.get("/health")

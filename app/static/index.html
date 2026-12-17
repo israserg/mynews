@@ -24,14 +24,16 @@
     a { color: #0b57d0; text-decoration: none; font-weight: 600; }
     a:hover { text-decoration: underline; }
     .day { display: inline-block; padding: .15rem .6rem; border-radius: 999px; color: #0b57d0; font-weight: 600; font-size: .8rem; }
+    footer { margin-top: 2rem; text-align: center; }
   </style>
 </head>
 <body>
   <header>
     <h1>AI TL/DR What’s new</h1>
-    <div class="meta"><small id="count"></small><small id="version"></small></div>
+    <div class="meta"><small id="count"></small></div>
   </header>
   <main id="news">Loading...</main>
+  <footer><small id="footer-version">mynews v{{VERSION}}</small></footer>
   <script>
     async function load() {
       const box = document.getElementById("news");
@@ -93,10 +95,6 @@
       } catch (e) {
         box.textContent = "Could not load news: " + e.message;
       }
-      try {
-        const v = await (await fetch("/version")).json();
-        document.getElementById("version").textContent = "v" + v.version;
-      } catch (e) {}
     }
     load();
   </script>
