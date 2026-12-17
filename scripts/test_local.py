@@ -1,6 +1,7 @@
 """Run the test suite against THIS checkout: start the app on a free port, run pytest, stop the app.
 
 Usage (from the repo root):  <python> scripts/test_local.py [pytest args...]
+MYNEWS_OFFLINE=1 serves the sample data in ci/sample instead of the live feed (used by CI).
 Exit code is pytest's exit code. Used by the implementing agent to verify its work before packaging.
 """
 import os
@@ -35,8 +36,9 @@ def wait_healthy(url: str, proc: subprocess.Popen, timeout: float = 25.0) -> boo
 def main() -> int:
     port = free_port()
     base = f"http://127.0.0.1:{port}"
+    target = "ci.offline_app:app" if os.environ.get("MYNEWS_OFFLINE") == "1" else "app.main:app"
     server = subprocess.Popen(
-        [sys.executable, "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", str(port)],
+        [sys.executable, "-m", "uvicorn", target, "--host", "127.0.0.1", "--port", str(port)],
         cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
     )
     try:

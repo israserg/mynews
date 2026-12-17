@@ -22,3 +22,6 @@ export BASE_URL=http://127.0.0.1:8000
 ```
 .venv/bin/python scripts/package.py   # -> dist/mynews-<version>.zip
 ```
+
+## CI
+[tests.yml](.github/workflows/tests.yml) runs all tests on every pull request and push to `main`, against made-up sample data (`ci/sample`) so it does not depend on the live site. The same locally: `MYNEWS_OFFLINE=1 .venv/bin/python scripts/test_local.py`. CI therefore does not notice a change in the real feed's format.
