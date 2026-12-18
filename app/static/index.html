@@ -25,9 +25,11 @@
     a:hover { text-decoration: underline; }
     .day { display: table-cell; vertical-align: middle; padding: .15rem .6rem; border-radius: 5px; color: #58a6ff; font-weight: 600; font-size: .8rem; }
     footer { margin-top: 2rem; text-align: center; }
+    #logo-rain { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: -1; pointer-events: none; }
   </style>
 </head>
 <body>
+  <canvas id="logo-rain" aria-hidden="true"></canvas>
   <header>
     <h1>AI TL/DR What’s new</h1>
     <div class="meta"><small id="count"></small><small id="sponsored-count"></small></div>
@@ -99,6 +101,96 @@
       }
     }
     load();
+  </script>
+  <script>
+    (async function () {
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      const MAX = 25;
+      const TINT = "#9db4d0";
+      let keys;
+      try {
+        const res = await fetch("/api/brands");
+        if (!res.ok) return;
+        keys = await res.json();
+      } catch (e) { return; }
+      if (!Array.isArray(keys) || keys.length === 0) return;
+
+      const SPRITE = 64;
+      const loaded = await Promise.all(keys.map(key => new Promise(resolve => {
+        const img = new Image();
+        img.onload = () => {
+          try {
+            const off = document.createElement("canvas");
+            off.width = SPRITE; off.height = SPRITE;
+            const c = off.getContext("2d");
+            c.drawImage(img, 0, 0, SPRITE, SPRITE);
+            c.globalCompositeOperation = "source-in";
+            c.fillStyle = TINT;
+            c.fillRect(0, 0, SPRITE, SPRITE);
+            resolve(off);
+          } catch (e) { resolve(null); }
+        };
+        img.onerror = () => resolve(null);
+        img.src = "/static/logos/" + encodeURIComponent(key) + ".svg";
+      })));
+      const sprites = loaded.filter(Boolean);
+      if (sprites.length === 0) return;
+
+      const canvas = document.getElementById("logo-rain");
+      const ctx = canvas.getContext("2d");
+      let w = 0, h = 0;
+      function resize() {
+        const dpr = window.devicePixelRatio || 1;
+        w = window.innerWidth; h = window.innerHeight;
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      resize();
+      window.addEventListener("resize", resize);
+
+      const rand = (a, b) => a + Math.random() * (b - a);
+      const particles = [];
+      for (let i = 0; i < MAX; i++) {
+        particles.push({
+          sprite: sprites[Math.floor(Math.random() * sprites.length)],
+          size: rand(24, 48),
+          x: rand(0, w),
+          y: -rand(0, h),
+          speed: rand(20, 60),
+          rot: rand(-0.4, 0.4),
+        });
+      }
+
+      let raf = 0, last = 0;
+      function frame(ts) {
+        const dt = last ? Math.min((ts - last) / 1000, 0.1) : 0;
+        last = ts;
+        ctx.clearRect(0, 0, w, h);
+        ctx.globalAlpha = 0.12;
+        for (const p of particles) {
+          p.y += p.speed * dt;
+          if (p.y > h) { p.y = -p.size - rand(0, 100); p.x = rand(0, w); }
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.drawImage(p.sprite, -p.size / 2, -p.size / 2, p.size, p.size);
+          ctx.restore();
+        }
+        raf = requestAnimationFrame(frame);
+      }
+      raf = requestAnimationFrame(frame);
+
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden) {
+          cancelAnimationFrame(raf);
+          raf = 0;
+        } else if (!raf) {
+          last = 0;
+          raf = requestAnimationFrame(frame);
+        }
+      });
+    })();
   </script>
 </body>
 </html>
