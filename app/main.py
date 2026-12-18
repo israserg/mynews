@@ -38,6 +38,11 @@ def version():
     return {"version": read_version()}
 
 
+@app.get("/api/brands")
+def brands():
+    return feed.get_brands()
+
+
 @app.get("/api/news")
 def news():
     try:
