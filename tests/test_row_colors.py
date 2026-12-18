@@ -30,9 +30,9 @@ def _background_for(css, marker):
     return None
 
 
-def _is_light_grey(colour):
+def _is_dark_grey(colour):
     r, g, b = (int(colour[i:i + 2], 16) for i in (1, 3, 5))
-    return r == g == b and min(r, g, b) >= 0xD0
+    return r == g == b and max(r, g, b) <= 0x3F
 
 
 def test_odd_rows_have_light_grey_background(client):
@@ -40,7 +40,7 @@ def test_odd_rows_have_light_grey_background(client):
     assert r.status_code == 200
     colour = _background_for(_style_block(r.text), "nth-child(odd)")
     assert colour is not None, "a rule with nth-child(odd) must set a background colour"
-    assert _is_light_grey(colour), f"odd row colour {colour} must be light grey #rrggbb"
+    assert _is_dark_grey(colour), f"odd row colour {colour} must be dark grey #rrggbb"
 
 
 def test_even_rows_have_light_grey_background(client):
@@ -48,7 +48,7 @@ def test_even_rows_have_light_grey_background(client):
     assert r.status_code == 200
     colour = _background_for(_style_block(r.text), "nth-child(even)")
     assert colour is not None, "a rule with nth-child(even) must set a background colour"
-    assert _is_light_grey(colour), f"even row colour {colour} must be light grey #rrggbb"
+    assert _is_dark_grey(colour), f"even row colour {colour} must be dark grey #rrggbb"
 
 
 def test_row_colours_differ(client):

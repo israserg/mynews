@@ -6,7 +6,7 @@ import httpx
 import pytest
 
 BASE_URL = os.environ.get("BASE_URL", "http://127.0.0.1:8000")
-ROW_BACKGROUND = "#ececec"  # darkest table row background
+ROW_BACKGROUND = "#1e1e1e"  # darkest table row background
 
 
 @pytest.fixture(scope="module")

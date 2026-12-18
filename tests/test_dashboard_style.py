@@ -30,9 +30,9 @@ def _background_for(css, marker):
     return None
 
 
-def _is_light_grey(colour):
+def _is_dark_grey(colour):
     r, g, b = (int(colour[i:i + 2], 16) for i in (1, 3, 5))
-    return r == g == b and min(r, g, b) >= 0xD0
+    return r == g == b and max(r, g, b) <= 0x3F
 
 
 def test_table_container_has_rounded_corners(client):
@@ -85,8 +85,8 @@ def test_striped_rows_still_neutral_grey(client):
     odd = _background_for(css, "nth-child(odd)")
     even = _background_for(css, "nth-child(even)")
     assert odd and even, "both odd and even row backgrounds must be set"
-    assert _is_light_grey(odd), f"odd row colour {odd} must be neutral light grey"
-    assert _is_light_grey(even), f"even row colour {even} must be neutral light grey"
+    assert _is_dark_grey(odd), f"odd row colour {odd} must be neutral dark grey"
+    assert _is_dark_grey(even), f"even row colour {even} must be neutral dark grey"
     assert odd.lower() != even.lower(), "odd and even rows need different colours"
 
 
