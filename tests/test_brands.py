@@ -6,7 +6,9 @@ import pytest
 
 BASE_URL = os.environ.get("BASE_URL", "http://127.0.0.1:8000")
 
-KNOWN = {"claude", "gemini", "openai", "deepseek", "perplexity", "mistral", "huggingface", "meta", "ollama", "copilot"}
+KNOWN = {"claude", "gemini", "openai", "deepseek", "perplexity", "mistral", "huggingface", "meta", "ollama", "copilot",
+         "apple", "argo", "github", "gitlab", "jenkins", "kubernetes", "linux", "nginx", "nomad", "nvidia",
+         "python", "spacex", "tesla"}
 
 
 @pytest.fixture(scope="module")
