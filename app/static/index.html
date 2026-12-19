@@ -117,24 +117,24 @@
         }
         return out;
       }
-      let keys;
+      let newsKeys = [];
       let colors = {};
+      const [res, colorRes] = await Promise.all([
+        fetch("/api/brands").catch(() => null),
+        fetch("/api/brand-colors").catch(() => null),
+      ]);
       try {
-        const [res, colorRes] = await Promise.all([
-          fetch("/api/brands"),
-          fetch("/api/brand-colors").catch(() => null),
-        ]);
-        if (!res.ok) return;
-        keys = await res.json();
-        try {
-          if (colorRes && colorRes.ok) colors = await colorRes.json();
-        } catch (e) { colors = {}; }
-      } catch (e) { return; }
-      if (!colors || typeof colors !== "object") colors = {};
-      if (!Array.isArray(keys) || keys.length === 0) return;
+        if (res && res.ok) newsKeys = await res.json();
+      } catch (e) { newsKeys = []; }
+      try {
+        if (colorRes && colorRes.ok) colors = await colorRes.json();
+      } catch (e) { colors = {}; }
+      if (!Array.isArray(newsKeys)) newsKeys = [];
+      if (!colors || typeof colors !== "object" || Array.isArray(colors)) colors = {};
+      const fillerKeys = Object.keys(colors).filter(k => !newsKeys.includes(k));
 
       const SPRITE = 64;
-      const loaded = await Promise.all(keys.map(key => new Promise(resolve => {
+      const loadSprite = key => new Promise(resolve => {
         const img = new Image();
         img.onload = () => {
           try {
@@ -150,9 +150,14 @@
         };
         img.onerror = () => resolve(null);
         img.src = "/static/logos/" + encodeURIComponent(key) + ".svg";
-      })));
-      const sprites = loaded.filter(Boolean);
-      if (sprites.length === 0) return;
+      });
+      const [newsLoaded, fillerLoaded] = await Promise.all([
+        Promise.all(newsKeys.map(loadSprite)),
+        Promise.all(fillerKeys.map(loadSprite)),
+      ]);
+      const newsSprites = newsLoaded.filter(Boolean);
+      const fillerSprites = fillerLoaded.filter(Boolean);
+      if (newsSprites.length + fillerSprites.length === 0) return;
 
       const canvas = document.getElementById("logo-rain");
       const ctx = canvas.getContext("2d");
@@ -169,9 +174,16 @@
 
       const rand = (a, b) => a + Math.random() * (b - a);
       const particles = [];
+      const NEWS_TARGET = 15;
+      let newsCount = Math.min(NEWS_TARGET, MAX);
+      if (newsSprites.length === 0) newsCount = 0;
+      else if (fillerSprites.length === 0) newsCount = MAX;
       for (let i = 0; i < MAX; i++) {
+        const isNews = i < newsCount;
+        const group = isNews ? newsSprites : fillerSprites;
         particles.push({
-          sprite: sprites[Math.floor(Math.random() * sprites.length)],
+          sprite: group[Math.floor(Math.random() * group.length)],
+          alpha: isNews ? 0.35 : 0.18,
           size: rand(24, 48),
           x: rand(0, w),
           y: -rand(0, h),
@@ -185,8 +197,8 @@
         const dt = last ? Math.min((ts - last) / 1000, 0.1) : 0;
         last = ts;
         ctx.clearRect(0, 0, w, h);
-        ctx.globalAlpha = 0.35;
         for (const p of particles) {
+          ctx.globalAlpha = p.alpha;
           p.y += p.speed * dt;
           if (p.y > h) { p.y = -p.size - rand(0, 100); p.x = rand(0, w); }
           ctx.save();
