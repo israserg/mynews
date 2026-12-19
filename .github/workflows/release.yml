@@ -43,11 +43,18 @@ jobs:
       # A version is published once. A merge that did not bump VERSION must not overwrite an older image.
       - name: Check whether this version was already published
         id: exists
+        # Only an explicit "does not exist" answer counts as not published. Any other error (registry outage,
+        # rate limit, auth problem) stops the release, so an existing version is never overwritten by mistake.
         run: |
-          if docker manifest inspect "${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.version }}" >/dev/null 2>&1; then
+          ref="${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.version }}"
+          if out="$(docker manifest inspect "$ref" 2>&1)"; then
             echo "found=true" >> "$GITHUB_OUTPUT"
-          else
+          elif echo "$out" | grep -qiE 'no such manifest|manifest unknown|name unknown|not found'; then
             echo "found=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "Could not tell whether $ref exists:"
+            echo "$out"
+            exit 1
           fi
 
       - name: Build image
