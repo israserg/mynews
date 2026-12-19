@@ -24,6 +24,19 @@ BRANDS = {
     "meta": ["llama"],
     "ollama": ["ollama"],
     "copilot": ["copilot"],
+    "apple": ["apple"],
+    "argo": ["argo"],
+    "github": ["github"],
+    "gitlab": ["gitlab"],
+    "jenkins": ["jenkins"],
+    "kubernetes": ["kubernetes", "k8s"],
+    "linux": ["linux"],
+    "nginx": ["nginx"],
+    "nomad": ["nomad"],
+    "nvidia": ["nvidia"],
+    "python": ["python"],
+    "spacex": ["spacex"],
+    "tesla": ["tesla"],
 }
 
 _cache = {"items": None, "fetched_at": 0.0}
