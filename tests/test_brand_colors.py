@@ -45,5 +45,19 @@ def test_page_uses_colors_and_opacity(client):
     r = client.get("/")
     assert r.status_code == 200
     assert "/api/brand-colors" in r.text
-    assert "globalAlpha = 0.18" in r.text
+    assert "globalAlpha = 0.35" in r.text
+    assert "globalAlpha = 0.18" not in r.text
     assert "globalAlpha = 0.12" not in r.text
+
+
+def test_tesla_color_lightened(client):
+    colors = client.get("/api/brand-colors").json()
+    assert "tesla" in colors and "claude" in colors
+    assert colors["tesla"] == "#FF4D4D"
+    assert colors["claude"] == "#D97757"
+
+
+def test_page_mixes_colors_with_white(client):
+    text = client.get("/").text
+    assert "0.6 *" in text
+    assert "0.4 * 255" in text

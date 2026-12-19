@@ -22,5 +22,5 @@ BRANDS: dict[str, dict] = {
     "nvidia": {"words": ["nvidia"], "color": "#76B900"},
     "python": {"words": ["python"], "color": "#3776AB"},
     "spacex": {"words": ["spacex"], "color": "#C9D1D9"},
-    "tesla": {"words": ["tesla"], "color": "#CC0000"},
+    "tesla": {"words": ["tesla"], "color": "#FF4D4D"},
 }
