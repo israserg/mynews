@@ -1,0 +1,114 @@
+name: release
+
+# On every push to main (a merged pull request): build the docker image, tag it with the VERSION file,
+# push it to the GitHub container registry and print the result in the job summary.
+# Uses the plain docker CLI and the built-in token: no third-party actions, no extra secrets.
+
+on:
+  push:
+    branches: [main]
+
+# One release at a time, in push order; a running release is never cancelled half way.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  packages: write   # push to ghcr.io
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Read version and name the image
+        id: meta
+        run: |
+          version="$(tr -d '[:space:]' < VERSION)"
+          echo "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "VERSION is not x.y.z: '$version'"; exit 1; }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "image=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+          echo "short_sha=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+
+      - name: Log in to ghcr.io
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+
+      # A version is published once. A merge that did not bump VERSION must not overwrite an older image.
+      - name: Check whether this version was already published
+        id: exists
+        # Only an explicit "does not exist" answer counts as not published. Any other error (registry outage,
+        # rate limit, auth problem) stops the release, so an existing version is never overwritten by mistake.
+        run: |
+          ref="${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.version }}"
+          if out="$(docker manifest inspect "$ref" 2>&1)"; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          elif echo "$out" | grep -qiE 'no such manifest|manifest unknown|name unknown|not found'; then
+            echo "found=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "Could not tell whether $ref exists:"
+            echo "$out"
+            exit 1
+          fi
+
+      - name: Build image
+        run: |
+          docker build \
+            --label "org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}" \
+            --label "org.opencontainers.image.version=${{ steps.meta.outputs.version }}" \
+            --label "org.opencontainers.image.revision=${{ github.sha }}" \
+            -t "${{ steps.meta.outputs.image }}:sha-${{ steps.meta.outputs.short_sha }}" \
+            -t "${{ steps.meta.outputs.image }}:latest" .
+
+      - name: Smoke test the image
+        run: |
+          docker run -d --name smoke -p 8000:8000 "${{ steps.meta.outputs.image }}:latest"
+          for i in $(seq 1 20); do
+            curl -fs http://127.0.0.1:8000/version && break
+            sleep 1
+          done
+          curl -fs http://127.0.0.1:8000/version | grep -q '"${{ steps.meta.outputs.version }}"'
+          docker rm -f smoke
+
+      - name: Tag and push
+        id: push
+        run: |
+          image="${{ steps.meta.outputs.image }}"
+          version="${{ steps.meta.outputs.version }}"
+          if [ "${{ steps.exists.outputs.found }}" = "false" ]; then
+            docker tag "$image:latest" "$image:$version"
+            docker push "$image:$version"
+          fi
+          docker push "$image:sha-${{ steps.meta.outputs.short_sha }}"
+          docker push "$image:latest"
+          digest="$(docker inspect --format '{{index .RepoDigests 0}}' "$image:latest" | cut -d@ -f2)"
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+
+      - name: Summary
+        run: |
+          {
+            echo "## Released mynews ${{ steps.meta.outputs.version }}"
+            echo
+            if [ "${{ steps.exists.outputs.found }}" = "true" ]; then
+              echo "> Version ${{ steps.meta.outputs.version }} was already published, so it was **not** overwritten. This build is available as \`sha-${{ steps.meta.outputs.short_sha }}\` and \`latest\`. Bump \`VERSION\` to publish a new version."
+              echo
+            fi
+            echo "| | |"
+            echo "|---|---|"
+            echo "| Version | \`${{ steps.meta.outputs.version }}\` |"
+            echo "| Image | \`${{ steps.meta.outputs.image }}\` |"
+            echo "| Tags | \`${{ steps.meta.outputs.version }}\`, \`sha-${{ steps.meta.outputs.short_sha }}\`, \`latest\` |"
+            echo "| Digest | \`${{ steps.push.outputs.digest }}\` |"
+            echo "| Commit | \`${{ github.sha }}\` |"
+            echo
+            echo "Pull it with:"
+            echo '```'
+            echo "docker pull ${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.version }}"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
