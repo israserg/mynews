@@ -108,11 +108,19 @@
       const MAX = 25;
       const TINT = "#9db4d0";
       let keys;
+      let colors = {};
       try {
-        const res = await fetch("/api/brands");
+        const [res, colorRes] = await Promise.all([
+          fetch("/api/brands"),
+          fetch("/api/brand-colors").catch(() => null),
+        ]);
         if (!res.ok) return;
         keys = await res.json();
+        try {
+          if (colorRes && colorRes.ok) colors = await colorRes.json();
+        } catch (e) { colors = {}; }
       } catch (e) { return; }
+      if (!colors || typeof colors !== "object") colors = {};
       if (!Array.isArray(keys) || keys.length === 0) return;
 
       const SPRITE = 64;
@@ -125,7 +133,7 @@
             const c = off.getContext("2d");
             c.drawImage(img, 0, 0, SPRITE, SPRITE);
             c.globalCompositeOperation = "source-in";
-            c.fillStyle = TINT;
+            c.fillStyle = colors[key] || TINT;
             c.fillRect(0, 0, SPRITE, SPRITE);
             resolve(off);
           } catch (e) { resolve(null); }
@@ -167,7 +175,7 @@
         const dt = last ? Math.min((ts - last) / 1000, 0.1) : 0;
         last = ts;
         ctx.clearRect(0, 0, w, h);
-        ctx.globalAlpha = 0.12;
+        ctx.globalAlpha = 0.18;
         for (const p of particles) {
           p.y += p.speed * dt;
           if (p.y > h) { p.y = -p.size - rand(0, 100); p.x = rand(0, w); }

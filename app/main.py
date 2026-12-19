@@ -6,6 +6,7 @@ from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 
 from app import feed
+from app.brands import BRANDS
 
 APP_DIR = Path(__file__).parent
 VERSION_FILE = APP_DIR.parent / "VERSION"
@@ -41,6 +42,11 @@ def version():
 @app.get("/api/brands")
 def brands():
     return feed.get_brands()
+
+
+@app.get("/api/brand-colors")
+def brand_colors():
+    return {key: entry["color"] for key, entry in BRANDS.items()}
 
 
 @app.get("/api/news")
