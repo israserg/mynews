@@ -9,35 +9,11 @@ from urllib.parse import urlparse
 import feedparser
 import httpx
 
+from app.brands import BRANDS
+
 FEED_URL = os.environ.get("MYNEWS_FEED_URL", "https://tldr.tech/api/rss/ai")
 TTL_SECONDS = int(os.environ.get("MYNEWS_CACHE_TTL", "900"))  # 15 minutes
 MAX_ITEMS = 10
-
-BRANDS = {
-    "claude": ["claude", "anthropic"],
-    "gemini": ["gemini", "nano banana", "deepmind"],
-    "openai": ["gpt", "chatgpt", "openai"],
-    "deepseek": ["deepseek"],
-    "perplexity": ["perplexity"],
-    "mistral": ["mistral"],
-    "huggingface": ["hugging face"],
-    "meta": ["llama"],
-    "ollama": ["ollama"],
-    "copilot": ["copilot"],
-    "apple": ["apple"],
-    "argo": ["argo"],
-    "github": ["github"],
-    "gitlab": ["gitlab"],
-    "jenkins": ["jenkins"],
-    "kubernetes": ["kubernetes", "k8s"],
-    "linux": ["linux"],
-    "nginx": ["nginx"],
-    "nomad": ["nomad"],
-    "nvidia": ["nvidia"],
-    "python": ["python"],
-    "spacex": ["spacex"],
-    "tesla": ["tesla"],
-}
 
 _cache = {"items": None, "fetched_at": 0.0}
 
@@ -133,8 +109,8 @@ def get_brands() -> list[str]:
     try:
         items = get_news()
         counts = {}
-        for key, words in BRANDS.items():
-            patterns = [re.compile(r"(?<!\w)" + re.escape(w) + r"(?!\w)", re.IGNORECASE) for w in words]
+        for key, entry in BRANDS.items():
+            patterns = [re.compile(r"(?<!\w)" + re.escape(w) + r"(?!\w)", re.IGNORECASE) for w in entry["words"]]
             total = 0
             for item in items:
                 text = item.get("title", "")
