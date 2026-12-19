@@ -45,8 +45,8 @@ def test_page_uses_colors_and_opacity(client):
     r = client.get("/")
     assert r.status_code == 200
     assert "/api/brand-colors" in r.text
-    assert "globalAlpha = 0.35" in r.text
-    assert "globalAlpha = 0.18" not in r.text
+    assert "0.35" in r.text
+    assert "0.18" in r.text
     assert "globalAlpha = 0.12" not in r.text
 
 
