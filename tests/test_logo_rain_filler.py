@@ -38,13 +38,13 @@ def test_filler_brands_exist(client):
     filler = set(colors) - set(brands)
     assert filler
     assert all(isinstance(k, str) and k for k in filler)
-    assert "0.18" in client.get("/").text
+    assert "0.10" in client.get("/").text
 
 
 def test_page_has_both_opacities(client):
     html = client.get("/").text
     assert "0.35" in html
-    assert "0.18" in html
+    assert "0.10" in html
 
 
 def test_page_no_longer_stops_on_empty_brands(client):
