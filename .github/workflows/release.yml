@@ -64,6 +64,12 @@ jobs:
             exit 1
           fi
 
+      # The pin pull request needs gh: GitHub-hosted runners ship it, the ARC runner image (Ubuntu 24.04, passwordless
+      # sudo) does not. Installed before anything is built, so a failed install stops the release with nothing pushed.
+      - name: Install gh if the runner has none
+        if: steps.exists.outputs.found == 'false' || github.event_name == 'workflow_dispatch'
+        run: command -v gh || { sudo apt-get update -qq && sudo apt-get install -y -qq gh; }
+
       - name: Build image
         run: |
           docker build \
@@ -120,11 +126,6 @@ jobs:
           repository: ${{ github.repository_owner }}/onprem-k3s-training
           token: ${{ steps.gitops-token.outputs.token }}
           path: gitops
-
-      # GitHub-hosted runners ship the gh CLI, the ARC runner image does not.
-      - name: Install gh if the runner has none
-        if: steps.exists.outputs.found == 'false' || github.event_name == 'workflow_dispatch'
-        run: command -v gh || { sudo apt-get update -qq && sudo apt-get install -y -qq gh; }
 
       - name: Open a pull request that moves the image pin
         id: gitops-pr
