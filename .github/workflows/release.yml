@@ -25,7 +25,8 @@ jobs:
   release:
     # A manual run on another branch would publish unreviewed code: release from main only.
     if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
+    # Repo variable RUNNER picks the runner (mynews-runners = ARC on k3s). Unset it when the cluster is off.
+    runs-on: ${{ vars.RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
@@ -62,6 +63,12 @@ jobs:
             echo "$out"
             exit 1
           fi
+
+      # The pin pull request needs gh: GitHub-hosted runners ship it, the ARC runner image (Ubuntu 24.04, passwordless
+      # sudo) does not. Installed before anything is built, so a failed install stops the release with nothing pushed.
+      - name: Install gh if the runner has none
+        if: steps.exists.outputs.found == 'false' || github.event_name == 'workflow_dispatch'
+        run: command -v gh || { sudo apt-get update -qq && sudo apt-get install -y -qq gh; }
 
       - name: Build image
         run: |

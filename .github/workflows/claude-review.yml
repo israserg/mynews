@@ -23,7 +23,8 @@ jobs:
     if: >-
       github.event.pull_request.draft == false &&
       github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-latest
+    # Repo variable RUNNER picks the runner (mynews-runners = ARC on k3s). Unset it when the cluster is off.
+    runs-on: ${{ vars.RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 15
     # The built-in token only checks out code. Comments are written with the app token below.
     permissions:
